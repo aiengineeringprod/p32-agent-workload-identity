@@ -1,0 +1,1180 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "P32 Agent Workload Identity",
+    "summary": "Short-lived, audience-bound tokens per agent, task and tool.",
+    "description": "A workload identity broker for AI agents. An agent is named by a SPIFFE-style ID and proves it is the registered workload by attestation. The broker then issues an RS256 token that is bound to one tool audience, one scope, one task and a short lifetime. Tool calls verify that binding at the resource. Control-plane routes use X-API-Key. Tokens are shown once and never stored.",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/health/live": {
+      "get": {
+        "tags": [
+          "Operations"
+        ],
+        "summary": "Process liveness",
+        "operationId": "live_health_live_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "tags": [
+          "Operations"
+        ],
+        "summary": "Database readiness",
+        "operationId": "ready_health_ready_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Ready Health Ready Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/.well-known/jwks.json": {
+      "get": {
+        "tags": [
+          "Operations"
+        ],
+        "summary": "Public keys that verify broker tokens",
+        "operationId": "jwks__well_known_jwks_json_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Jwks  Well Known Jwks Json Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/identities": {
+      "get": {
+        "tags": [
+          "Identities"
+        ],
+        "summary": "Agent identities and scopes for the caller's tenant",
+        "operationId": "identities_api_v1_identities_get",
+        "parameters": [
+          {
+            "name": "X-API-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IdentityView"
+                  },
+                  "title": "Response Identities Api V1 Identities Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tools": {
+      "get": {
+        "tags": [
+          "Tools"
+        ],
+        "summary": "Tool catalogue: audience, scope and side-effect rules",
+        "operationId": "tools_api_v1_tools_get",
+        "parameters": [
+          {
+            "name": "X-API-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ToolView"
+                  },
+                  "title": "Response Tools Api V1 Tools Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tokens": {
+      "post": {
+        "tags": [
+          "Tokens"
+        ],
+        "summary": "Request, attest and issue a token for one agent, task and tool",
+        "description": "Operator role. The workload is attested against the registry, the policy is evaluated, and an RS256 token bound to one tool audience is returned once. The token is not stored. Token issuance is not idempotent: a lost response is handled by requesting a new token, since the old one expires.",
+        "operationId": "issue_token_api_v1_tokens_post",
+        "parameters": [
+          {
+            "name": "X-API-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Attestation failed or API key missing/invalid"
+          },
+          "403": {
+            "description": "Tenant mismatch, tool not permitted, or scope escalation"
+          },
+          "400": {
+            "description": "ttl out of range or validation error"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Audit"
+        ],
+        "summary": "Issued-token metadata for the tenant (never the tokens)",
+        "operationId": "list_tokens_api_v1_tokens_get",
+        "parameters": [
+          {
+            "name": "X-API-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IssuedTokenView"
+                  },
+                  "title": "Response List Tokens Api V1 Tokens Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tools/{tool}/invoke": {
+      "post": {
+        "tags": [
+          "Tools"
+        ],
+        "summary": "Invoke a tool with a token bound to that tool",
+        "description": "Bearer token required. The audience must name this tool, the scope must be the tool's scope, and X-Task-Id must match the token's task. Side-effecting tools require Idempotency-Key. Fault names are accepted only when FAULT_INJECTION is on.",
+        "operationId": "invoke_tool_api_v1_tools__tool__invoke_post",
+        "parameters": [
+          {
+            "name": "tool",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tool"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "X-Task-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Task-Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToolInvokeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolInvokeResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token missing, invalid, expired or for another audience"
+          },
+          "403": {
+            "description": "Insufficient scope or task mismatch"
+          },
+          "502": {
+            "description": "Unknown remote outcome; reconcile with the same Idempotency-Key"
+          },
+          "504": {
+            "description": "Dependency timeout after bounded retries"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/audit": {
+      "get": {
+        "tags": [
+          "Audit"
+        ],
+        "summary": "Audit events for the tenant, newest first",
+        "operationId": "audit_api_v1_audit_get",
+        "parameters": [
+          {
+            "name": "X-API-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  "title": "Response Audit Api V1 Audit Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/code/{module}": {
+      "get": {
+        "tags": [
+          "Knowledge"
+        ],
+        "summary": "Allowlisted learning source",
+        "operationId": "code_api_v1_code__module__get",
+        "parameters": [
+          {
+            "name": "module",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Module"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodeModuleView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/metrics": {
+      "get": {
+        "tags": [
+          "Operations"
+        ],
+        "summary": "Prometheus metrics (auditor role)",
+        "operationId": "metrics_metrics_get",
+        "parameters": [
+          {
+            "name": "X-API-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Attestation": {
+        "properties": {
+          "selectors": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "maxProperties": 16,
+            "title": "Selectors"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Attestation",
+        "description": "Workload evidence. In fixture mode these are selectors matched against the registry entry."
+      },
+      "CodeModuleView": {
+        "properties": {
+          "module": {
+            "type": "string",
+            "title": "Module"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "module",
+          "path",
+          "source"
+        ],
+        "title": "CodeModuleView"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HealthStatus": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "degraded"
+            ],
+            "title": "Status"
+          },
+          "service": {
+            "type": "string",
+            "title": "Service"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "policy_version": {
+            "type": "string",
+            "title": "Policy Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "service",
+          "version",
+          "policy_version"
+        ],
+        "title": "HealthStatus"
+      },
+      "IdentityView": {
+        "properties": {
+          "spiffe_id": {
+            "type": "string",
+            "title": "Spiffe Id"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "tenant_id": {
+            "type": "string",
+            "title": "Tenant Id"
+          },
+          "max_ttl_seconds": {
+            "type": "integer",
+            "title": "Max Ttl Seconds"
+          },
+          "selectors": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Selectors"
+          },
+          "tool_scopes": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Tool Scopes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "spiffe_id",
+          "display_name",
+          "tenant_id",
+          "max_ttl_seconds",
+          "selectors",
+          "tool_scopes"
+        ],
+        "title": "IdentityView"
+      },
+      "IssuedTokenView": {
+        "properties": {
+          "jti": {
+            "type": "string",
+            "title": "Jti"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "tenant_id": {
+            "type": "string",
+            "title": "Tenant Id"
+          },
+          "tool": {
+            "type": "string",
+            "title": "Tool"
+          },
+          "audience": {
+            "type": "string",
+            "title": "Audience"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Scopes"
+          },
+          "task_id": {
+            "type": "string",
+            "title": "Task Id"
+          },
+          "issued_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Issued At"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "expired"
+            ],
+            "title": "Status"
+          },
+          "fingerprint": {
+            "type": "string",
+            "title": "Fingerprint"
+          },
+          "use_count": {
+            "type": "integer",
+            "title": "Use Count"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "jti",
+          "subject",
+          "tenant_id",
+          "tool",
+          "audience",
+          "scopes",
+          "task_id",
+          "issued_at",
+          "expires_at",
+          "status",
+          "fingerprint",
+          "use_count",
+          "last_used_at"
+        ],
+        "title": "IssuedTokenView",
+        "description": "Token metadata. Never the token. The fingerprint is a truncated SHA-256 of the token."
+      },
+      "LifecycleStepView": {
+        "properties": {
+          "stage": {
+            "type": "string",
+            "enum": [
+              "requested",
+              "attested",
+              "issued",
+              "used",
+              "expired",
+              "denied"
+            ],
+            "title": "Stage"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "stage",
+          "at",
+          "detail"
+        ],
+        "title": "LifecycleStepView"
+      },
+      "TokenClaimsView": {
+        "properties": {
+          "jti": {
+            "type": "string",
+            "title": "Jti"
+          },
+          "sub": {
+            "type": "string",
+            "title": "Sub"
+          },
+          "iss": {
+            "type": "string",
+            "title": "Iss"
+          },
+          "aud": {
+            "type": "string",
+            "title": "Aud"
+          },
+          "scope": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Scope"
+          },
+          "tenant_id": {
+            "type": "string",
+            "title": "Tenant Id"
+          },
+          "task_id": {
+            "type": "string",
+            "title": "Task Id"
+          },
+          "tool": {
+            "type": "string",
+            "title": "Tool"
+          },
+          "iat": {
+            "type": "integer",
+            "title": "Iat"
+          },
+          "exp": {
+            "type": "integer",
+            "title": "Exp"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "jti",
+          "sub",
+          "iss",
+          "aud",
+          "scope",
+          "tenant_id",
+          "task_id",
+          "tool",
+          "iat",
+          "exp"
+        ],
+        "title": "TokenClaimsView",
+        "description": "The claims of an issued token. The token string itself is returned once, next to this view."
+      },
+      "TokenRequest": {
+        "properties": {
+          "agent_id": {
+            "type": "string",
+            "pattern": "^spiffe://[a-z0-9.-]+/[A-Za-z0-9_./-]{1,160}$",
+            "title": "Agent Id",
+            "description": "SPIFFE ID of the agent workload."
+          },
+          "task_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{4,64}$",
+            "title": "Task Id",
+            "description": "The task this token is bound to."
+          },
+          "tool": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 3,
+            "title": "Tool",
+            "description": "Tool the token is for (one audience per tool)."
+          },
+          "scopes": {
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z_]+\\.[a-z_]+$"
+            },
+            "type": "array",
+            "maxItems": 4,
+            "title": "Scopes",
+            "description": "Empty means the tool's scope."
+          },
+          "ttl_seconds": {
+            "type": "integer",
+            "maximum": 3600.0,
+            "minimum": 1.0,
+            "title": "Ttl Seconds",
+            "description": "Requested lifetime; policy clamps it.",
+            "default": 30
+          },
+          "purpose": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 5,
+            "title": "Purpose"
+          },
+          "attestation": {
+            "$ref": "#/components/schemas/Attestation"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "agent_id",
+          "task_id",
+          "tool",
+          "purpose"
+        ],
+        "title": "TokenRequest",
+        "examples": [
+          {
+            "agent_id": "spiffe://p32.test/agent/research-reader",
+            "attestation": {
+              "selectors": {
+                "image": "research-reader:1.4",
+                "k8s:namespace": "agents",
+                "k8s:service_account": "research-reader"
+              }
+            },
+            "purpose": "Summarise open ticket TCK-1001 for the support lead",
+            "scopes": [],
+            "task_id": "task-4711",
+            "tool": "read_ticket",
+            "ttl_seconds": 30
+          }
+        ]
+      },
+      "TokenResponse": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "title": "Token",
+            "description": "Bearer token. Returned once; never stored or logged by the broker."
+          },
+          "token_type": {
+            "type": "string",
+            "const": "Bearer",
+            "title": "Token Type",
+            "default": "Bearer"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "ttl_applied": {
+            "type": "integer",
+            "title": "Ttl Applied"
+          },
+          "fingerprint": {
+            "type": "string",
+            "title": "Fingerprint"
+          },
+          "claims": {
+            "$ref": "#/components/schemas/TokenClaimsView"
+          },
+          "lifecycle": {
+            "items": {
+              "$ref": "#/components/schemas/LifecycleStepView"
+            },
+            "type": "array",
+            "title": "Lifecycle"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "token",
+          "expires_at",
+          "ttl_applied",
+          "fingerprint",
+          "claims",
+          "lifecycle"
+        ],
+        "title": "TokenResponse"
+      },
+      "ToolInvokeRequest": {
+        "properties": {
+          "arguments": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Arguments",
+            "description": "Tool arguments, validated by the tool's model."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ToolInvokeRequest"
+      },
+      "ToolInvokeResponse": {
+        "properties": {
+          "tool": {
+            "type": "string",
+            "title": "Tool"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "succeeded",
+              "replayed"
+            ],
+            "title": "Outcome"
+          },
+          "result": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Result"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts"
+          },
+          "jti": {
+            "type": "string",
+            "title": "Jti"
+          },
+          "task_id": {
+            "type": "string",
+            "title": "Task Id"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tool",
+          "outcome",
+          "result",
+          "attempts",
+          "jti",
+          "task_id",
+          "request_id"
+        ],
+        "title": "ToolInvokeResponse"
+      },
+      "ToolView": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "audience": {
+            "type": "string",
+            "title": "Audience"
+          },
+          "required_scope": {
+            "type": "string",
+            "title": "Required Scope"
+          },
+          "side_effect": {
+            "type": "boolean",
+            "title": "Side Effect"
+          },
+          "requires_idempotency_key": {
+            "type": "boolean",
+            "title": "Requires Idempotency Key"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "audience",
+          "required_scope",
+          "side_effect",
+          "requires_idempotency_key",
+          "description"
+        ],
+        "title": "ToolView"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Tokens",
+      "description": "Request, attest and issue a tool-bound token."
+    },
+    {
+      "name": "Tools",
+      "description": "Invoke a tool with a bearer token. Audience and scope are checked here."
+    },
+    {
+      "name": "Identities",
+      "description": "The agent identities of the caller's tenant and their scopes."
+    },
+    {
+      "name": "Audit",
+      "description": "Tenant-scoped audit events and issued-token metadata."
+    },
+    {
+      "name": "Operations",
+      "description": "Health, readiness, key set and metrics."
+    },
+    {
+      "name": "Knowledge",
+      "description": "Allowlisted source modules for the learning UI."
+    }
+  ]
+}

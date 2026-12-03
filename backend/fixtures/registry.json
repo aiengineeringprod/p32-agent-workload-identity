@@ -1,0 +1,30 @@
+{
+  "trust_domain": "p32.test",
+  "description": "Fixture SPIFFE-style registry. Selectors are what the workload must present; scopes are the most it may hold per tool.",
+  "entries": [
+    {
+      "spiffe_id": "spiffe://p32.test/agent/research-reader",
+      "display_name": "Research reader",
+      "tenant_id": "acme-corp",
+      "max_ttl_seconds": 120,
+      "selectors": {"k8s:namespace": "agents", "k8s:service_account": "research-reader", "image": "research-reader:1.4"},
+      "tool_scopes": {"read_ticket": ["tickets.read"], "read_customer_record": ["customers.read"]}
+    },
+    {
+      "spiffe_id": "spiffe://p32.test/agent/billing-assistant",
+      "display_name": "Billing assistant",
+      "tenant_id": "acme-corp",
+      "max_ttl_seconds": 60,
+      "selectors": {"k8s:namespace": "agents", "k8s:service_account": "billing-assistant", "image": "billing-assistant:2.0"},
+      "tool_scopes": {"read_customer_record": ["customers.read"], "issue_refund": ["payments.refund"]}
+    },
+    {
+      "spiffe_id": "spiffe://p32.test/agent/partner-bot",
+      "display_name": "Partner bot",
+      "tenant_id": "partner-co",
+      "max_ttl_seconds": 60,
+      "selectors": {"k8s:namespace": "partners", "k8s:service_account": "partner-bot", "image": "partner-bot:0.9"},
+      "tool_scopes": {"read_ticket": ["tickets.read"]}
+    }
+  ]
+}

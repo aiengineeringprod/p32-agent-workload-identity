@@ -1,0 +1,16 @@
+# P32 operational queries. Metric names come from backend/app/telemetry.py. Labels never carry tokens or subjects.
+
+# Token refusals by lifecycle stage and taxonomy code (attest, policy, use)
+sum by (stage, code) (rate(p32_token_refusals_total[5m]))
+
+# Tokens issued per tool and outcome
+sum by (tool, outcome) (rate(p32_tokens_issued_total[5m]))
+
+# Tool outcomes: succeeded, replayed, and every refusal code
+sum by (tool, outcome) (rate(p32_tool_calls_total[5m]))
+
+# Bounded read retries per tool (a rising rate means a degraded downstream)
+sum by (tool) (rate(p32_downstream_retries_total[15m]))
+
+# p95 tool latency including retries
+histogram_quantile(0.95, sum by (le, tool) (rate(p32_tool_duration_seconds_bucket[5m])))

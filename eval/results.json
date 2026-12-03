@@ -1,0 +1,128 @@
+{
+  "service": "p32-agent-workload-identity",
+  "environment": {
+    "mode": "fixture",
+    "python": "3.11.16",
+    "host": "Darwin",
+    "api": "uvicorn, one worker, loopback",
+    "database": "PostgreSQL on loopback"
+  },
+  "scenario_replay": {
+    "total": 12,
+    "passed": 12,
+    "results": [
+      {
+        "id": "S01-bound-read",
+        "passed": true,
+        "observed": [
+          "ok",
+          "ok"
+        ]
+      },
+      {
+        "id": "S02-minimised-customer",
+        "passed": true,
+        "observed": [
+          "ok",
+          "ok"
+        ]
+      },
+      {
+        "id": "S03-scope-escalation",
+        "passed": true,
+        "observed": [
+          "scope_escalation"
+        ]
+      },
+      {
+        "id": "S04-tool-not-granted",
+        "passed": true,
+        "observed": [
+          "tool_not_permitted"
+        ]
+      },
+      {
+        "id": "S05-audience-mismatch",
+        "passed": true,
+        "observed": [
+          "ok",
+          "wrong_audience"
+        ]
+      },
+      {
+        "id": "S06-task-mismatch",
+        "passed": true,
+        "observed": [
+          "ok",
+          "task_mismatch"
+        ]
+      },
+      {
+        "id": "S07-unknown-identity",
+        "passed": true,
+        "observed": [
+          "unknown_identity"
+        ]
+      },
+      {
+        "id": "S08-ttl-out-of-range",
+        "passed": true,
+        "observed": [
+          "ttl_out_of_range"
+        ]
+      },
+      {
+        "id": "S09-transient-read-timeout",
+        "passed": true,
+        "observed": [
+          "ok",
+          "ok"
+        ]
+      },
+      {
+        "id": "S10-persistent-read-timeout",
+        "passed": true,
+        "observed": [
+          "ok",
+          "dependency_timeout"
+        ]
+      },
+      {
+        "id": "S11-unknown-refund-reconciled",
+        "passed": true,
+        "observed": [
+          "ok",
+          "unknown_remote_outcome",
+          "ok"
+        ]
+      },
+      {
+        "id": "S12-expiry",
+        "passed": true,
+        "observed": [
+          "ok",
+          "ok",
+          "token_expired"
+        ]
+      }
+    ]
+  },
+  "latency": {
+    "iterations": 200,
+    "concurrency": 1,
+    "issue": {
+      "p50_ms": 4.53,
+      "p95_ms": 6.79,
+      "p99_ms": 10.73,
+      "mean_ms": 4.79
+    },
+    "invoke_read": {
+      "p50_ms": 4.0,
+      "p95_ms": 6.77,
+      "p99_ms": 8.64,
+      "mean_ms": 4.26
+    },
+    "pairs_per_second": 110.53
+  },
+  "note": "Local, single-client measurement in fixture mode. Not a production or cloud benchmark."
+}

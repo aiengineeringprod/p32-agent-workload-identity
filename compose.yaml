@@ -1,0 +1,97 @@
+name: p32-agent-workload-identity
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: p32
+      POSTGRES_USER: p32
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U p32 -d p32"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+asyncpg://p32:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/p32
+      # Control-plane keys map to a tenant, a caller name and a role. Never log these values.
+      AUTH_KEYS: '{"${P32_API_KEY:?Set P32_API_KEY in .env}": {"tenant_id": "acme-corp", "caller": "acme-platform", "role": "operator"}, "${P32_AUDITOR_KEY:?Set P32_AUDITOR_KEY in .env}": {"tenant_id": "acme-corp", "caller": "acme-auditor", "role": "auditor"}}'
+      # Fixture mode: SPIFFE-style registry for identity, and an in-memory RS256 key for issuance.
+      IDENTITY_SOURCE: spiffe_registry
+      TOKEN_ISSUER_KIND: local_signing
+      TOKEN_ISSUER: http://broker.p32.test
+      TRUST_DOMAIN: p32.test
+      TOKEN_MIN_TTL_SECONDS: "5"
+      TOKEN_DEFAULT_TTL_SECONDS: "30"
+      TOKEN_MAX_TTL_SECONDS: "300"
+      TOOL_DEADLINE_MS: "1500"
+      READ_ATTEMPT_TIMEOUT_MS: "300"
+      READ_RETRIES: "2"
+      # Simulated downstream faults for the demonstrations. Fixture-only.
+      FAULT_INJECTION: "true"
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://tracing:4318
+    ports:
+      - "127.0.0.1:8232:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/ready')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  ui:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:5232:8080"
+    environment:
+      BACKEND_UPSTREAM: http://api:8000
+      # Injected by nginx into /api requests only. The browser never receives this value.
+      UI_API_KEY: ${P32_API_KEY:?Set P32_API_KEY in .env}
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+  tracing:
+    image: jaegertracing/all-in-one:1.64.0
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "127.0.0.1:16732:16686"
+    restart: unless-stopped
+  ui-tests:
+    build:
+      context: ./frontend
+      target: test
+    profiles: [test]
+  tests:
+    build:
+      context: ./backend
+      target: test
+    profiles: [test]
+    environment:
+      TEST_DATABASE_URL: postgresql+asyncpg://p32:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@test-db:5432/p32_test
+    depends_on:
+      test-db:
+        condition: service_healthy
+  test-db:
+    image: postgres:16-alpine
+    profiles: [test]
+    environment:
+      POSTGRES_DB: p32_test
+      POSTGRES_USER: p32
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U p32 -d p32_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+volumes:
+  postgres-data:

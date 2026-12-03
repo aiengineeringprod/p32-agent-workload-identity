@@ -1,0 +1,35 @@
+# Keep the scheme the ingress reported. Fall back to this hop's scheme only when nothing was forwarded.
+map $http_x_forwarded_proto $fwd_proto {
+    default $http_x_forwarded_proto;
+    ""      $scheme;
+}
+
+server {
+    listen 8080;
+    server_tokens off;
+    root /usr/share/nginx/html;
+    client_max_body_size 64k;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy no-referrer always;
+
+    # Control-plane API. The operator key is added here, server side, so the browser never holds it.
+    # This is a local demonstration gateway. A production UI signs users in with OIDC instead.
+    location /api/ {
+        proxy_pass ${BACKEND_UPSTREAM};
+        proxy_ssl_server_name on;
+        proxy_set_header Host $proxy_host;
+        proxy_set_header X-Forwarded-Proto $fwd_proto;
+        proxy_set_header X-API-Key ${UI_API_KEY};
+        proxy_buffering off;
+        proxy_read_timeout 30s;
+    }
+    location ~ ^/(health/|openapi.json|docs|metrics|\.well-known/) {
+        proxy_pass ${BACKEND_UPSTREAM};
+        proxy_set_header Host $proxy_host;
+        proxy_set_header X-Forwarded-Proto $fwd_proto;
+        proxy_buffering off;
+    }
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}

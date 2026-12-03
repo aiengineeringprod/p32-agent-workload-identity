@@ -1,0 +1,20 @@
+{
+  "acme-corp": {
+    "customers": {
+      "CUS-1001": {"customer_id": "CUS-1001", "name": "Priya Natarajan", "plan": "business", "status": "active", "email": "priya@example.test", "phone": "+1-555-0100"},
+      "CUS-1002": {"customer_id": "CUS-1002", "name": "Tomas Reyes", "plan": "starter", "status": "suspended", "email": "tomas@example.test", "phone": "+1-555-0101"}
+    },
+    "tickets": {
+      "TCK-1001": {"ticket_id": "TCK-1001", "subject": "Invoice shows a duplicate charge", "status": "open", "priority": "high", "body": "Customer reports two charges on 3 Dec."},
+      "TCK-1002": {"ticket_id": "TCK-1002", "subject": "Cannot export reports", "status": "pending", "priority": "normal", "body": "CSV export times out for large ranges."}
+    }
+  },
+  "partner-co": {
+    "customers": {
+      "CUS-2001": {"customer_id": "CUS-2001", "name": "Lena Ortiz", "plan": "partner", "status": "active", "email": "lena@partner.example.test", "phone": "+1-555-0200"}
+    },
+    "tickets": {
+      "TCK-2001": {"ticket_id": "TCK-2001", "subject": "Partner onboarding question", "status": "open", "priority": "low", "body": "How do I rotate my partner key?"}
+    }
+  }
+}

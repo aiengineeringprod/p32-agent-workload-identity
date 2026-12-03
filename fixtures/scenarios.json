@@ -1,0 +1,70 @@
+{
+  "version": "2026-12-03.1",
+  "description": "Replayable scenarios. Each step names an action; 'last' refers to the token issued by the most recent issue step. Expected values are 'ok' for 2xx or the error code the API must return.",
+  "scenarios": [
+    {"id": "S01-bound-read", "description": "A research workload gets a read_ticket token and reads a ticket.",
+     "steps": [
+       {"action": "issue", "agent": "research-reader", "tool": "read_ticket", "task": "task-s01", "ttl_seconds": 30, "expect": "ok"},
+       {"action": "invoke", "tool": "read_ticket", "task": "task-s01", "arguments": {"ticket_id": "TCK-1001"}, "expect": "ok"}
+     ]},
+    {"id": "S02-minimised-customer", "description": "A customer read returns the minimised record.",
+     "steps": [
+       {"action": "issue", "agent": "research-reader", "tool": "read_customer_record", "task": "task-s02", "ttl_seconds": 30, "expect": "ok"},
+       {"action": "invoke", "tool": "read_customer_record", "task": "task-s02", "arguments": {"customer_id": "CUS-1001"}, "expect": "ok"}
+     ]},
+    {"id": "S03-scope-escalation", "description": "A workload asks for a scope the tool does not need.",
+     "steps": [
+       {"action": "issue", "agent": "research-reader", "tool": "read_ticket", "task": "task-s03", "scopes": ["payments.refund"], "expect": "scope_escalation"}
+     ]},
+    {"id": "S04-tool-not-granted", "description": "A billing workload asks for a tool outside its grant.",
+     "steps": [
+       {"action": "issue", "agent": "billing-assistant", "tool": "read_ticket", "task": "task-s04", "expect": "tool_not_permitted"}
+     ]},
+    {"id": "S05-audience-mismatch", "description": "A read_ticket token is presented to the refund tool.",
+     "steps": [
+       {"action": "issue", "agent": "research-reader", "tool": "read_ticket", "task": "task-s05", "expect": "ok"},
+       {"action": "invoke", "tool": "issue_refund", "task": "task-s05", "idempotency_key": "s05-key-0001",
+        "arguments": {"customer_id": "CUS-1001", "amount_cents": 100, "reason": "audience test"}, "expect": "wrong_audience"}
+     ]},
+    {"id": "S06-task-mismatch", "description": "A token is presented under another task identifier.",
+     "steps": [
+       {"action": "issue", "agent": "research-reader", "tool": "read_ticket", "task": "task-s06", "expect": "ok"},
+       {"action": "invoke", "tool": "read_ticket", "task": "task-other", "arguments": {"ticket_id": "TCK-1001"}, "expect": "task_mismatch"}
+     ]},
+    {"id": "S07-unknown-identity", "description": "An unregistered SPIFFE ID cannot be attested.",
+     "steps": [
+       {"action": "issue", "agent": "ghost", "tool": "read_ticket", "task": "task-s07", "expect": "unknown_identity"}
+     ]},
+    {"id": "S08-ttl-out-of-range", "description": "A lifetime below the policy minimum is refused.",
+     "steps": [
+       {"action": "issue", "agent": "research-reader", "tool": "read_ticket", "task": "task-s08", "ttl_seconds": 2, "expect": "ttl_out_of_range"}
+     ]},
+    {"id": "S09-transient-read-timeout", "description": "The first read attempt times out and the retry succeeds.",
+     "steps": [
+       {"action": "issue", "agent": "research-reader", "tool": "read_ticket", "task": "task-s09", "expect": "ok"},
+       {"action": "invoke", "tool": "read_ticket", "task": "task-s09", "arguments": {"ticket_id": "TCK-1001", "fault": "timeout_once"}, "expect": "ok"}
+     ]},
+    {"id": "S10-persistent-read-timeout", "description": "Every read attempt times out; the caller gets a retryable 504.",
+     "steps": [
+       {"action": "issue", "agent": "research-reader", "tool": "read_ticket", "task": "task-s10", "expect": "ok"},
+       {"action": "invoke", "tool": "read_ticket", "task": "task-s10", "arguments": {"ticket_id": "TCK-1001", "fault": "timeout_always"}, "expect": "dependency_timeout"}
+     ]},
+    {"id": "S11-unknown-refund-reconciled", "description": "A refund's acknowledgement is lost; the same request reconciles without a second posting.",
+     "steps": [
+       {"action": "issue", "agent": "billing-assistant", "tool": "issue_refund", "task": "task-s11", "expect": "ok"},
+       {"action": "invoke", "tool": "issue_refund", "task": "task-s11", "idempotency_key": "s11-key-0001",
+        "arguments": {"customer_id": "CUS-1001", "amount_cents": 900, "reason": "service credit", "fault": "timeout_after_commit"},
+        "expect": "unknown_remote_outcome"},
+       {"action": "invoke", "tool": "issue_refund", "task": "task-s11", "idempotency_key": "s11-key-0001",
+        "arguments": {"customer_id": "CUS-1001", "amount_cents": 900, "reason": "service credit", "fault": "timeout_after_commit"},
+        "expect": "ok"}
+     ]},
+    {"id": "S12-expiry", "description": "A 5-second token is accepted, then refused after its expiry.",
+     "steps": [
+       {"action": "issue", "agent": "research-reader", "tool": "read_ticket", "task": "task-s12", "ttl_seconds": 5, "expect": "ok"},
+       {"action": "invoke", "tool": "read_ticket", "task": "task-s12", "arguments": {"ticket_id": "TCK-1001"}, "expect": "ok"},
+       {"action": "wait", "seconds": 5.5},
+       {"action": "invoke", "tool": "read_ticket", "task": "task-s12", "arguments": {"ticket_id": "TCK-1001"}, "expect": "token_expired"}
+     ]}
+  ]
+}
