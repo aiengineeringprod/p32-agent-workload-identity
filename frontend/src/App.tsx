@@ -5,10 +5,11 @@ import Identities from "./Identities";
 import Knowledge from "./Knowledge";
 import Lifecycle from "./Lifecycle";
 import Quiz from "./Quiz";
+import BookLink from "./BookLink";
 import TokensAudit from "./TokensAudit";
 
 const workspacePages = ["Token Lifecycle", "Identities & Scopes", "Tokens & Audit"];
-const knowledgePages = ["About this Project", "Code Explained", "Tools & Frameworks", "Term Glossary", "API Explorer"];
+const knowledgePages = ["About this Project", "From the Book", "Code Explained", "Tools & Frameworks", "Term Glossary", "API Explorer"];
 const pageIcons: Record<string, typeof Info> = {
   "Token Lifecycle": Route, "Identities & Scopes": Users, "Tokens & Audit": Activity,
   "About this Project": Info, "Code Explained": Code2, "Tools & Frameworks": Layers,
@@ -60,7 +61,8 @@ export default function App() {
             <Knowledge page={page} module={module} setModule={setModule} />
           )}
           {page === "API Explorer" && <ApiExplorer />}
-          {page === "Check My Understanding" && <Quiz />}
+          {page === "From the Book" && <BookLink />}
+        {page === "Check My Understanding" && <Quiz />}
         </main>
       </div>
     </div>
