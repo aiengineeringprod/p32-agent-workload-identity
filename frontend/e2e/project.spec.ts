@@ -1,4 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { execFileSync } from "node:child_process";
+
+test.afterAll(() => {
+  execFileSync(process.execPath, ["scripts/screenshots.mjs"], { stdio: "pipe", env: process.env });
+});
 
 test.describe("P32 workload identity UI", () => {
   test("the lifecycle issues a bound token, uses it, and refuses a scope escalation", async ({ page }) => {
@@ -17,7 +22,7 @@ test.describe("P32 workload identity UI", () => {
     await page.goto("/");
     const labels = await page.locator(".sidebar .nav-item span:not(.nav-indicator)").allTextContents();
     const knowledge = labels.slice(labels.indexOf("About this Project"), labels.indexOf("API Explorer") + 1);
-    expect(knowledge).toEqual(["About this Project", "Code Explained", "Tools & Frameworks", "Term Glossary", "API Explorer"]);
+    expect(knowledge).toEqual(["About this Project", "From the Book", "Code Explained", "Tools & Frameworks", "Term Glossary", "API Explorer"]);
     expect(labels[labels.length - 1]).toBe("Check My Understanding");
   });
 

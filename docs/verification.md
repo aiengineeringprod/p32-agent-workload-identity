@@ -1,5 +1,31 @@
 # P32 verification
 
+## Current fixture container release (2026-12-06)
+
+The isolated Compose runner passed configuration, image builds, service readiness,
+HTTP/OpenAPI/Swagger smoke checks, **80 backend, 21 frontend and 5 browser tests**,
+with no skipped tests and successful owned-stack cleanup. Nine working captures
+are refreshed in `docs/screenshots/` and linked from the README. The mandatory
+screenshot hook issues and uses a bound token, requires an actual HTTP 403
+`scope_escalation` attempt receipt, loads broker source and grades at least seven
+questions. Browser scenarios also check quiz reset and live token API documentation.
+The initial failed screenshot assertion and redacted logs are retained.
+
+Evidence: [`results.json`](../../../quality/ci-checks/p32-browser-release/results.json).
+Repeat from the project root:
+
+```bash
+python3 .github/scripts/compose_ci.py --project-id p32 --browser
+```
+
+This is source-fingerprinted fixture worktree evidence using temporary credentials
+and databases, a local signing key and a SPIFFE-style registry. It does not verify
+a live SPIRE/Entra identity provider, Azure deployment, hosted Actions, clean-checkout
+reproduction, collector delivery or independent acceptance. Existing databases
+were preserved.
+
+## Historical native verification
+
 This page maps each PRD acceptance criterion and each adversarial requirement to the test that checks it, and says
 what was run, what passed, and what was not verified.
 

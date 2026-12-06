@@ -17,9 +17,8 @@ docker compose up --build -d
 - Readiness: http://127.0.0.1:8232/health/ready
 - Jaeger (traces): http://127.0.0.1:16732
 
-**Status of this build:** the Docker engine did not respond during verification, so `docker compose config` and
-`docker compose up` were **not run**. The same services were run natively and verified (see
-[docs/verification.md](docs/verification.md)). Treat the Compose path as written but unverified until you run it.
+**Verification status:** current fixture container evidence and its limits are in
+[docs/verification.md](docs/verification.md). The earlier native run is retained as historical evidence.
 
 Stop with `docker compose down`. The `.env` file holds local secrets; it is git-ignored and must not be committed.
 
@@ -142,7 +141,7 @@ Each acceptance criterion and adversarial case is mapped to its test in [docs/ve
 - Token issuance is not idempotent by design (ADR 0003).
 - Not an MCP server. The tools are plain HTTP; MCP binding is out of scope for this slice.
 - Benchmarks are a single-client sequential run on loopback. No concurrency or load test was run.
-- The Compose path, the Docker images and the Jaeger export were not exercised in this build.
+- Current fixture Compose/image evidence is recorded in [docs/verification.md](docs/verification.md). Jaeger trace contents, clean-checkout reproduction and hosted CI remain unverified.
 
 ## Project layout
 
@@ -165,12 +164,12 @@ The [Compose CI workflow](.github/workflows/compose-ci.yml) runs on pull request
 pushes to `main`/`master`, and manual dispatch. It builds images, executes backend
 and frontend tests, starts a fresh fixture stack, and checks readiness, OpenAPI
 and Swagger through the UI proxy.
-Browser scenarios are not part of this project's baseline CI gate.
+This project also runs Playwright scenarios; install frontend dependencies and Chromium before running locally.
 
 Run the same checks from this project directory:
 
 ```bash
-python3 .github/scripts/compose_ci.py --project-id p32
+python3 .github/scripts/compose_ci.py --project-id p32 --browser
 ```
 
 CI generates temporary credentials from `.env.example`; it does not read or
